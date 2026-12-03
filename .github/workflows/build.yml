@@ -25,10 +25,10 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build Mobile Debug APK
-        run: ./gradlew assembleMobileDebug --no-daemon
+        run: ./gradlew assembleMobileDebug --no-daemon --no-configuration-cache
 
       - name: Build TV Debug APK
-        run: ./gradlew assembleTvDebug --no-daemon
+        run: ./gradlew assembleTvDebug --no-daemon --no-configuration-cache
 
       - name: Upload APK Artifacts
         uses: actions/upload-artifact@v4

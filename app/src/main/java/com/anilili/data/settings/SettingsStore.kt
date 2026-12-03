@@ -1415,8 +1415,10 @@ object SettingsStore {
     fun setGlass(section: GlassSection, value: Boolean) =
         save(GLASS_KEYS.getValue(section), value, _glass.getValue(section))
 
-    fun setLiquidGlassIntensity(value: LiquidGlassIntensity) =
-        save(LIQUID_GLASS_INTENSITY, value.storedValue, _liquidGlassIntensity, value)
+    fun setLiquidGlassIntensity(value: LiquidGlassIntensity) {
+        _liquidGlassIntensity.value = value
+        scope.launch { store.edit { it[LIQUID_GLASS_INTENSITY] = value.storedValue } }
+    }
 
     fun setTvFocusGlow(value: Boolean) =
         save(TV_FOCUS_GLOW, value, _tvFocusGlow)
