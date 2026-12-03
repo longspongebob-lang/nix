@@ -23,6 +23,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MiruroNative"
+rootProject.name = "Nix"
 include(":app")
 include(":benchmark")

@@ -119,7 +119,7 @@ object AppGraph {
             client = httpClient,
             json = json,
             apiKey = BuildConfig.OPEN_SUBTITLES_API_KEY,
-            userAgent = "Anilili v${BuildConfig.VERSION_NAME}",
+            userAgent = "Nix v${BuildConfig.VERSION_NAME}",
         )
 
         val aniList = AniListClient(httpClient, json).also { this.aniList = it }

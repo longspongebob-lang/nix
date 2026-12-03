@@ -105,7 +105,11 @@ import androidx.media3.ui.DefaultTrackNameProvider
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.SubtitleView
 import com.anilili.R
+import com.anilili.data.AppGraph
 import com.anilili.data.ProviderCatalog
+import com.anilili.data.party.WatchPartyManager
+import com.anilili.data.party.WatchPartyRole
+import com.anilili.data.party.WatchPartySyncEvent
 import com.anilili.data.library.HistoryEntry
 import com.anilili.data.model.EpisodeItem
 import com.anilili.data.model.SkipTimes
@@ -340,8 +344,70 @@ fun PlayerSurface(
     var selectedAttachedSubtitleUrl by remember(animeId, episode) { mutableStateOf<String?>(null) }
     var openSubtitlesVisible by remember(animeId, episode) { mutableStateOf(false) }
     var sourcesPanelExpanded by remember(animeId, episode) { mutableStateOf(false) }
+    var watchPartyVisible by remember(animeId, episode) { mutableStateOf(false) }
+    var partyReactionEmoji by remember { mutableStateOf<String?>(null) }
+    val watchPartyState by WatchPartyManager.state.collectAsState()
+    LaunchedEffect(controller, watchPartyState.role, watchPartyState.connected) {
+        val activeController = controller ?: return@LaunchedEffect
+        if (watchPartyState.role != WatchPartyRole.HOST || !watchPartyState.connected) return@LaunchedEffect
+        while (true) {
+            WatchPartyManager.broadcastHostPlayback(
+                playing = activeController.isPlaying,
+                positionMs = activeController.currentPosition,
+            )
+            kotlinx.coroutines.delay(1500L)
+        }
+    }
+    LaunchedEffect(controller) {
+        val activeController = controller ?: return@LaunchedEffect
+        WatchPartyManager.events.collect { event ->
+            when (event) {
+                is WatchPartySyncEvent.Playback -> {
+                    if (WatchPartyManager.state.value.role == WatchPartyRole.GUEST) {
+                        val drift = kotlin.math.abs(activeController.currentPosition - event.positionMs)
+                        if (drift > 1500L) {
+                            activeController.seekTo(event.positionMs)
+                        }
+                        if (event.playing && !activeController.isPlaying) {
+                            activeController.play()
+                        } else if (!event.playing && activeController.isPlaying) {
+                            activeController.pause()
+                        }
+                    }
+                }
+                is WatchPartySyncEvent.Reaction -> {
+                    partyReactionEmoji = event.emoji
+                }
+            }
+        }
+    }
+    LaunchedEffect(partyReactionEmoji) {
+        if (partyReactionEmoji != null) {
+            kotlinx.coroutines.delay(2500L)
+            partyReactionEmoji = null
+        }
+    }
     val allSubtitles = remember(subtitles, attachedSubtitles) {
         (subtitles + attachedSubtitles).distinctBy(SubtitleItem::url)
+    }
+    var dualSubtitleUrl by remember(animeId, episode) { mutableStateOf<String?>(null) }
+    var dualSubtitleCues by remember(animeId, episode) { mutableStateOf<List<DualSubtitleCue>>(emptyList()) }
+    var dualPositionMs by remember(animeId, episode) { mutableLongStateOf(0L) }
+    LaunchedEffect(dualSubtitleUrl) {
+        val url = dualSubtitleUrl
+        dualSubtitleCues = if (url == null) {
+            emptyList()
+        } else {
+            DualSubtitleParser.fetchAndParse(AppGraph.httpClient, url)
+        }
+    }
+    LaunchedEffect(controller, dualSubtitleCues, playbackIsPlaying) {
+        val activeController = controller ?: return@LaunchedEffect
+        if (dualSubtitleCues.isEmpty()) return@LaunchedEffect
+        while (true) {
+            dualPositionMs = activeController.currentPosition.coerceAtLeast(0L)
+            kotlinx.coroutines.delay(if (playbackIsPlaying) 120L else 400L)
+        }
     }
     // Signs merged into a dialogue track ("English CC (Dub) + signs"), since the player can show
     // only one text track; see SubtitleTrackMerge.kt. A dub opens with the two merged when it has
@@ -2047,6 +2113,20 @@ fun PlayerSurface(
             playerView?.applyCaptionStyle(captionStyle, controlsShowing, device.isTv)
         }
 
+        if (dualSubtitleCues.isNotEmpty() && !inPictureInPicture) {
+            DualSubtitleOverlay(
+                cues = dualSubtitleCues,
+                positionMs = (dualPositionMs - subtitleDelayMs).coerceAtLeast(0L),
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
+        }
+        if (!inPictureInPicture) {
+            WatchPartyReactionOverlay(
+                emoji = partyReactionEmoji,
+                modifier = Modifier.align(Alignment.TopEnd),
+            )
+        }
+
         // Only a genuine pause, which is why the ready state is checked rather than just the
         // playing flag: a buffering player is also "not playing", and billing the episode while it
         // is stalled is exactly the wrong moment — it hides the spinner and reads as if playback
@@ -2353,6 +2433,10 @@ fun PlayerSurface(
                 skipTimingStatus = skipTimingStatus,
                 skipReport = skipReport,
                 onReportSkipTiming = onReportSkipTiming,
+                onOpenWatchParty = {
+                    settingsExpanded = false
+                    watchPartyVisible = true
+                },
                 onOpenInExternalPlayer = {
                     settingsExpanded = false
                     // The other player fetches the stream itself, so this one must let go of it
@@ -2490,6 +2574,34 @@ fun PlayerSurface(
                     },
                 )
             }
+            val dualOptions = if (allSubtitles.isNotEmpty()) {
+                buildList {
+                    add(
+                        PlayerQualityOption("Off", dualSubtitleUrl == null) {
+                            dualSubtitleUrl = null
+                        },
+                    )
+                    allSubtitles.forEach { sub ->
+                        val label = sub.label.ifBlank { sub.lang.ifBlank { "Subtitle" } }
+                        add(
+                            PlayerQualityOption(label, dualSubtitleUrl == sub.url) {
+                                dualSubtitleUrl = sub.url
+                            },
+                        )
+                    }
+                }
+            } else {
+                emptyList()
+            }
+            if (watchPartyVisible) {
+                WatchPartySheet(
+                    onDismiss = {
+                        watchPartyVisible = false
+                        restoreTvControlsFocus()
+                    },
+                    fullscreen = isFullscreen,
+                )
+            }
             PlayerCaptionsSheet(
                 onDismiss = {
                     captionsExpanded = false
@@ -2498,6 +2610,7 @@ fun PlayerSurface(
                 fullscreen = isFullscreen,
                 subtitleOptions = subtitleOptions,
                 signsToggle = signsToggle,
+                dualSubtitleOptions = dualOptions,
                 onCaptionAppearance = {
                     captionsExpanded = false
                     captionAppearanceVisible = true

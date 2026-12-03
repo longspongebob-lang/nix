@@ -117,7 +117,7 @@ internal fun parseAnnouncement(json: Json, content: String): Announcement? = run
     val message = body["message"]?.jsonPrimitive?.content?.takeIf(String::isNotBlank) ?: return null
     Announcement(
         id = id,
-        title = body["title"]?.jsonPrimitive?.content?.takeIf(String::isNotBlank) ?: "Anilili",
+        title = body["title"]?.jsonPrimitive?.content?.takeIf(String::isNotBlank) ?: "Nix",
         message = message,
         url = sanitizeAnnouncementUrl(body["url"]?.jsonPrimitive?.content),
         urlLabel = body["urlLabel"]?.jsonPrimitive?.content?.takeIf(String::isNotBlank),

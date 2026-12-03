@@ -1,27 +1,31 @@
 package com.anilili.ui.components
 
-import androidx.compose.foundation.Image
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import com.anilili.R
 
 /**
- * The "ANILILI" header wordmark, drawn in the theme's accent.
+ * The "NIX" header wordmark, drawn in the theme's accent.
  *
- * The PNG is a pure-white alpha mask, so tinting it is lossless: white in the default monochrome
- * theme exactly as before, and blood red, neon green or the wallpaper's colour when the viewer picks
- * one. Shared so the phone and television headers cannot drift into two different logos.
+ * Shared so the phone and television headers cannot drift into two different logos.
  */
 @Composable
 fun AnililiWordmark(modifier: Modifier = Modifier) {
-    Image(
-        painter = painterResource(R.drawable.anilili_header_wordmark),
-        contentDescription = stringResource(R.string.app_name),
-        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
-        modifier = modifier,
+    val label = stringResource(R.string.app_name)
+    Text(
+        text = "NIX",
+        style = MaterialTheme.typography.titleLarge.copy(
+            fontWeight = FontWeight.Black,
+            letterSpacing = 2.sp,
+        ),
+        color = MaterialTheme.colorScheme.primary,
+        modifier = modifier.semantics { contentDescription = label },
     )
 }

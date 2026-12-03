@@ -37,7 +37,7 @@ android {
     buildToolsVersion = "35.0.1"
 
     defaultConfig {
-        applicationId = "com.miruronative"
+        applicationId = "com.nix.app"
         // Fire OS 5 devices (including the 1st/2nd-gen Fire TV Sticks) report API 22.
         minSdk = 22
         targetSdk = 36
@@ -175,9 +175,9 @@ android {
             // universal mobile APK rather than a build meant for a different form factor.
             val formSuffix = if (flavorName == "tv") "_tv" else ""
             output.outputFileName = if (abi == null) {
-                "Anilili$buildTypeSuffix$formSuffix.apk"
+                "Nix$buildTypeSuffix$formSuffix.apk"
             } else {
-                "Anilili$buildTypeSuffix${formSuffix}_$abi.apk"
+                "Nix$buildTypeSuffix${formSuffix}_$abi.apk"
             }
         }
     }

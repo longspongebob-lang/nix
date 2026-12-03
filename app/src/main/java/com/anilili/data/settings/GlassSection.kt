@@ -18,3 +18,24 @@ enum class GlassSection(val label: String, val description: String) {
     POPUPS("Popups", "Blur the screen behind popups and sheets"),
     REFRESH("Refresh spinner", "The circle you pull down to reload a page"),
 }
+
+/**
+ * How strong the Liquid Glass blur and specular rim appear across both TV and mobile.
+ */
+enum class LiquidGlassIntensity(
+    val storedValue: String,
+    val label: String,
+    val blurScale: Float,
+    val rimAlpha: Float,
+) {
+    SUBTLE("subtle", "Subtle", 0.65f, 0.14f),
+    BALANCED("balanced", "Balanced", 1.0f, 0.24f),
+    VIVID("vivid", "Vivid", 1.45f, 0.36f);
+
+    fun next(): LiquidGlassIntensity = entries[(ordinal + 1) % entries.size]
+
+    companion object {
+        fun fromStored(value: String?): LiquidGlassIntensity =
+            entries.firstOrNull { it.storedValue == value } ?: BALANCED
+    }
+}

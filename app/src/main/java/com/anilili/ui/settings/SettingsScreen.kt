@@ -226,6 +226,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.anilili.data.settings.GlassSection
+import com.anilili.data.settings.LiquidGlassIntensity
 import com.anilili.ui.components.backdropBlurAvailable
 import com.anilili.ui.dialogs.MidnightSectionLabel
 import androidx.compose.ui.graphics.graphicsLayer
@@ -2838,11 +2839,19 @@ fun SettingsScreen(
                         )
                     }
                 }
-                // Phones on Android 12+ only: below it nothing blurs, and a television never draws
-                // glass, so there would be nothing here to switch.
-                if (!device.isTv && backdropBlurAvailable) {
+                // Live Liquid Glass on Android 12+ for both TV and mobile.
+                if (backdropBlurAvailable) {
                     item(key = "Liquid glass") {
                         MidnightSectionLabel("Liquid glass", Modifier.padding(start = 14.dp))
+                    }
+                    item(key = "Liquid glass intensity") {
+                        val intensity by SettingsStore.liquidGlassIntensity.collectAsState()
+                        MidnightSettingRow(
+                            title = "Glass intensity",
+                            description = "Blur depth and specular rim on TV and mobile",
+                            value = intensity.label,
+                            onClick = { SettingsStore.setLiquidGlassIntensity(intensity.next()) },
+                        )
                     }
                     // One switch over the lot, for someone who wants none of it and would otherwise
                     // flip six rows. On only while every part is on, so a single part turned off
@@ -2900,6 +2909,37 @@ fun SettingsScreen(
                             description = "Pull the app in from edges your TV cuts off",
                             value = overscanLabel(tvOverscanPercent),
                             onClick = { openPicker = SettingsPicker.TV_OVERSCAN },
+                        )
+                    }
+                    item(key = "TV D-pad focus ring") {
+                        val tvFocusGlow by SettingsStore.tvFocusGlow.collectAsState()
+                        MidnightSettingSwitchRow(
+                            title = "D-pad focus ring",
+                            description = "Highlight the focused card or button with an accent glow",
+                            checked = tvFocusGlow,
+                            onCheckedChange = SettingsStore::setTvFocusGlow,
+                        )
+                    }
+                    item(key = "TV D-pad seek step") {
+                        val seekSec by SettingsStore.tvDpadQuickSeekSeconds.collectAsState()
+                        MidnightSettingRow(
+                            title = "D-pad seek step",
+                            description = "Seconds skipped on Left/Right remote press",
+                            value = "${seekSec}s",
+                            onClick = {
+                                val steps = listOf(5, 10, 15, 30)
+                                val next = steps[(steps.indexOf(seekSec) + 1) % steps.size]
+                                SettingsStore.setTvDpadQuickSeekSeconds(next)
+                            },
+                        )
+                    }
+                    item(key = "TV compact cards") {
+                        val tvCompactCards by SettingsStore.tvCompactCards.collectAsState()
+                        MidnightSettingSwitchRow(
+                            title = "Compact TV cards",
+                            description = "Show denser poster rows on television screens",
+                            checked = tvCompactCards,
+                            onCheckedChange = SettingsStore::setTvCompactCards,
                         )
                     }
                 }
@@ -4057,7 +4097,7 @@ private fun AboutSignature() {
             .padding(start = 14.dp, end = 14.dp, top = 22.dp, bottom = 8.dp),
     ) {
         Text(
-            text = "Anilili is a one-person project: an anime app that finds an episode across " +
+            text = "Nix is an anime app that finds an episode across " +
                 "dozens of sources, remembers where you stopped, and keeps your list in step with " +
                 "AniList or MyAnimeList. No adverts, and no account of its own.",
             style = MaterialTheme.typography.bodyMedium,

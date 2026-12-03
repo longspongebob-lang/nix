@@ -44,7 +44,7 @@ internal class PairingAdvertiser(context: Context) {
 
     fun register(port: Int, sessionId: String, services: Set<String>) {
         if (listener != null) return
-        val requestedName = "Anilili on ${android.os.Build.MODEL.orEmpty().ifBlank { "this TV" }}"
+        val requestedName = "Nix on ${android.os.Build.MODEL.orEmpty().ifBlank { "this TV" }}"
         val info = NsdServiceInfo().apply {
             serviceName = requestedName
             serviceType = PAIRING_SERVICE_TYPE

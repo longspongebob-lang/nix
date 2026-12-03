@@ -270,5 +270,5 @@ object AppBackup {
     }
 
     fun fileName(date: LocalDate = LocalDate.now()): String =
-        "Anilili-backup-${date.format(DateTimeFormatter.BASIC_ISO_DATE)}.json"
+        "Nix-backup-${date.format(DateTimeFormatter.BASIC_ISO_DATE)}.json"
 }

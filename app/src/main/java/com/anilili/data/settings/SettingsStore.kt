@@ -564,7 +564,7 @@ enum class DownloadQuality(
  * single MP4, so `DEVICE_ONLY` does not skip the library — it drops the cached copy afterwards.
  */
 enum class DownloadDestination(val storedValue: String, val label: String) {
-    APP_ONLY("app", "Anilili library"),
+    APP_ONLY("app", "Nix library"),
     DEVICE_ONLY("device", "Device Downloads"),
     BOTH("both", "Both");
 
@@ -979,9 +979,24 @@ object SettingsStore {
     private val _staticAppChrome = MutableStateFlow(false)
     val staticAppChrome = _staticAppChrome.asStateFlow()
 
-    /** Live frosted glass, per part of the phone interface; all on by default. See [GlassSection]. */
+    /** Live frosted glass, per part of the TV and mobile interface; all on by default. See [GlassSection]. */
     private val _glass = GlassSection.entries.associateWith { MutableStateFlow(true) }
     val glass: Map<GlassSection, StateFlow<Boolean>> = _glass.mapValues { it.value.asStateFlow() }
+
+    private val _liquidGlassIntensity = MutableStateFlow(LiquidGlassIntensity.BALANCED)
+    val liquidGlassIntensity = _liquidGlassIntensity.asStateFlow()
+
+    /** TV customization: high-visibility D-pad focus glow ring around focused cards and buttons. */
+    private val _tvFocusGlow = MutableStateFlow(true)
+    val tvFocusGlow = _tvFocusGlow.asStateFlow()
+
+    /** TV customization: seconds skipped on D-pad Left/Right quick-seek in the player. */
+    private val _tvDpadQuickSeekSeconds = MutableStateFlow(10)
+    val tvDpadQuickSeekSeconds = _tvDpadQuickSeekSeconds.asStateFlow()
+
+    /** TV customization: denser card rows on TV home/browse grids. */
+    private val _tvCompactCards = MutableStateFlow(false)
+    val tvCompactCards = _tvCompactCards.asStateFlow()
 
     /**
      * Search answers each keystroke: title suggestions from the bundled snapshot, then a live
@@ -1400,6 +1415,18 @@ object SettingsStore {
     fun setGlass(section: GlassSection, value: Boolean) =
         save(GLASS_KEYS.getValue(section), value, _glass.getValue(section))
 
+    fun setLiquidGlassIntensity(value: LiquidGlassIntensity) =
+        save(LIQUID_GLASS_INTENSITY, value.storedValue, _liquidGlassIntensity, value)
+
+    fun setTvFocusGlow(value: Boolean) =
+        save(TV_FOCUS_GLOW, value, _tvFocusGlow)
+
+    fun setTvDpadQuickSeekSeconds(seconds: Int) =
+        save(TV_DPAD_QUICK_SEEK_SECONDS, seconds.coerceIn(5, 30), _tvDpadQuickSeekSeconds)
+
+    fun setTvCompactCards(value: Boolean) =
+        save(TV_COMPACT_CARDS, value, _tvCompactCards)
+
     /** Every [GlassSection] at once, in one write, for the section's master switch. */
     fun setAllGlass(value: Boolean) {
         _glass.values.forEach { it.value = value }
@@ -1468,6 +1495,7 @@ object SettingsStore {
     fun setCaptionPosition(value: CaptionPosition) = editCaptionStyle { it.copy(position = value) }
     fun setCaptionTextColor(value: CaptionTextColor) = editCaptionStyle { it.copy(textColor = value) }
     fun setCaptionEdgeStyle(value: CaptionEdgeStyle) = editCaptionStyle { it.copy(edgeStyle = value) }
+    fun applyCaptionStyle(style: CaptionStyle) = editCaptionStyle { style }
     fun resetCaptionStyle() = editCaptionStyle { CaptionStyle() }
 
     fun persistentCaptionDelay(animeId: Int): Long? = _persistentCaptionDelays.value[animeId]
@@ -2037,6 +2065,10 @@ object SettingsStore {
         _updateCheckOnLaunch.value = prefs[UPDATE_CHECK_ON_LAUNCH] ?: true
         _staticAppChrome.value = prefs[STATIC_APP_CHROME] ?: false
         GlassSection.entries.forEach { _glass.getValue(it).value = prefs[GLASS_KEYS.getValue(it)] ?: true }
+        _liquidGlassIntensity.value = LiquidGlassIntensity.fromStored(prefs[LIQUID_GLASS_INTENSITY])
+        _tvFocusGlow.value = prefs[TV_FOCUS_GLOW] ?: true
+        _tvDpadQuickSeekSeconds.value = (prefs[TV_DPAD_QUICK_SEEK_SECONDS] ?: 10).coerceIn(5, 30)
+        _tvCompactCards.value = prefs[TV_COMPACT_CARDS] ?: false
         _searchAsYouType.value = prefs[SEARCH_AS_YOU_TYPE] ?: true
         _videoLaunchIntro.value = prefs[VIDEO_LAUNCH_INTRO] ?: true
         _appIconMatchesTheme.value = prefs[APP_ICON_MATCHES_THEME] ?: true
@@ -2200,6 +2232,10 @@ object SettingsStore {
     private val UPDATE_CHECK_ON_LAUNCH = booleanPreferencesKey("update_check_on_launch")
     private val STATIC_APP_CHROME = booleanPreferencesKey("static_app_chrome")
     private val GLASS_KEYS = GlassSection.entries.associateWith { booleanPreferencesKey("glass_${it.name.lowercase()}") }
+    private val LIQUID_GLASS_INTENSITY = stringPreferencesKey("liquid_glass_intensity")
+    private val TV_FOCUS_GLOW = booleanPreferencesKey("tv_focus_glow")
+    private val TV_DPAD_QUICK_SEEK_SECONDS = intPreferencesKey("tv_dpad_quick_seek_seconds")
+    private val TV_COMPACT_CARDS = booleanPreferencesKey("tv_compact_cards")
     private val SEARCH_AS_YOU_TYPE = booleanPreferencesKey("search_as_you_type")
     private val VIDEO_LAUNCH_INTRO = booleanPreferencesKey("video_launch_intro")
     private val APP_ICON_MATCHES_THEME = booleanPreferencesKey("app_icon_matches_theme")

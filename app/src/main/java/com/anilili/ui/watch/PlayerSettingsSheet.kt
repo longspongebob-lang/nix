@@ -149,6 +149,7 @@ internal fun PlayerSettingsSheet(
     onReportSkipTiming: (() -> Unit)? = null,
     onEnterPip: (() -> Unit)? = null,
     onOpenInExternalPlayer: (() -> Unit)? = null,
+    onOpenWatchParty: (() -> Unit)? = null,
 ) {
     PlayerOptionsSheet(
         title = "Settings",
@@ -181,6 +182,7 @@ internal fun PlayerSettingsSheet(
             onReportSkipTiming = onReportSkipTiming,
             onEnterPip = onEnterPip,
             onOpenInExternalPlayer = onOpenInExternalPlayer,
+            onOpenWatchParty = onOpenWatchParty,
         )
     }
 }
@@ -218,6 +220,7 @@ internal fun PlayerCaptionsSheet(
     syncState: SubtitleSyncState = SubtitleSyncState(),
     onCaptureSubtitleLine: () -> Unit = {},
     onSubtitleSyncChoice: (SubtitleSyncChoice) -> Unit = {},
+    dualSubtitleOptions: List<PlayerQualityOption> = emptyList(),
 ) {
     PlayerOptionsSheet(
         title = "Captions",
@@ -240,6 +243,7 @@ internal fun PlayerCaptionsSheet(
             syncState = syncState,
             onCaptureSubtitleLine = onCaptureSubtitleLine,
             onSubtitleSyncChoice = onSubtitleSyncChoice,
+            dualSubtitleOptions = dualSubtitleOptions,
         )
     }
 }
@@ -555,6 +559,7 @@ private fun ColumnScope.SheetSections(
     onReportSkipTiming: (() -> Unit)?,
     onEnterPip: (() -> Unit)?,
     onOpenInExternalPlayer: (() -> Unit)?,
+    onOpenWatchParty: (() -> Unit)? = null,
 ) {
     MidnightSectionLabel("Volume")
     PlayerSliderRow { MediaVolumeSlider(modifier = Modifier.weight(1f), showPercentLabel = true) }
@@ -686,6 +691,13 @@ private fun ColumnScope.SheetSections(
     onEnterPip?.let {
         MidnightSettingRow(title = "Picture-in-picture", onClick = it)
     }
+    onOpenWatchParty?.let {
+        MidnightSettingRow(
+            title = "Watch Party",
+            description = "Host or join a synced room with friends",
+            onClick = it,
+        )
+    }
 
     SleepTimerSection()
     onOpenInExternalPlayer?.let {
@@ -713,6 +725,7 @@ private fun ColumnScope.CaptionSections(
     syncState: SubtitleSyncState,
     onCaptureSubtitleLine: () -> Unit,
     onSubtitleSyncChoice: (SubtitleSyncChoice) -> Unit,
+    dualSubtitleOptions: List<PlayerQualityOption> = emptyList(),
 ) {
     MidnightSectionLabel("Subtitle track")
     if (subtitleOptions.isEmpty()) {
@@ -831,6 +844,29 @@ private fun ColumnScope.CaptionSections(
                 }
             }
         }
+    }
+
+    if (dualSubtitleOptions.isNotEmpty()) {
+        MidnightSectionLabel("Dual subtitle (second language)")
+        dualSubtitleOptions.forEach { option ->
+            MidnightChoiceRow(
+                title = option.label,
+                selected = option.selected,
+                onSelect = option.onSelect,
+                claimInitialFocus = false,
+            )
+        }
+    }
+
+    MidnightSectionLabel("Subtitle presets")
+    val activePreset = SubtitlePreset.matching(captionStyle)
+    SubtitlePreset.entries.forEach { preset ->
+        MidnightChoiceRow(
+            title = preset.label,
+            selected = activePreset == preset,
+            onSelect = { SettingsStore.applyCaptionStyle(preset.toStyle()) },
+            claimInitialFocus = false,
+        )
     }
 
     MidnightSectionLabel("Appearance")

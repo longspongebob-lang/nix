@@ -471,8 +471,15 @@ class MainActivity : FragmentActivity() {
      * left alone: the sign-in redirects arrive here as data too.
      */
     private fun readLink(intent: Intent?) {
-        val text = intent?.dataString ?: return
-        if (!intent.data?.scheme.equals(AnililiLink.SCHEME, ignoreCase = true)) return
+        val rawText = intent?.dataString ?: return
+        val scheme = intent.data?.scheme ?: return
+        val isNixScheme = scheme.equals("nix", ignoreCase = true)
+        if (!scheme.equals(AnililiLink.SCHEME, ignoreCase = true) && !isNixScheme) return
+        val text = if (isNixScheme) {
+            AnililiLink.SCHEME + rawText.substring(scheme.length)
+        } else {
+            rawText
+        }
         // Reopening the app from Recents replays the intent that first started its task. That
         // link has been opened once; doing it again would restart an episode the viewer had left.
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return

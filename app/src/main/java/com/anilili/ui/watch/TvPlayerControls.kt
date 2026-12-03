@@ -1,5 +1,6 @@
 package com.anilili.ui.watch
 
+import com.anilili.data.settings.SettingsStore
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
@@ -959,10 +960,15 @@ internal fun tvPointerSeekMs(x: Float, widthPx: Int, durationMs: Long): Long {
  * a minute once it is clear the viewer is travelling. It is also capped at a fiftieth of the
  * episode, so a short one never jumps in minute-sized leaps.
  */
-internal fun tvScrubStepMs(presses: Int, durationMs: Long): Long {
+internal fun tvScrubStepMs(
+    presses: Int,
+    durationMs: Long,
+    quickSeekSeconds: Int = SettingsStore.tvDpadQuickSeekSeconds.value,
+): Long {
+    val firstTierMs = quickSeekSeconds.coerceIn(5, 30) * 1000L
     val base = when {
-        presses <= 4 -> 10_000L
-        presses <= 10 -> 30_000L
+        presses <= 4 -> firstTierMs
+        presses <= 10 -> maxOf(firstTierMs * 2, 30_000L)
         else -> 60_000L
     }
     val proportional = (durationMs / 50L).coerceAtLeast(5_000L)
