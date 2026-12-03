@@ -25,8 +25,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.anilili.data.party.WatchPartyManager
 import com.anilili.data.party.WatchPartyRole
-import com.anilili.ui.components.MidnightHelper
-import com.anilili.ui.components.MidnightSectionLabel
+import com.anilili.ui.dialogs.MidnightHelper
+import com.anilili.ui.dialogs.MidnightSectionLabel
 
 private val PARTY_REACTIONS = listOf("🔥", "😂", "😭", "😮", "👏")
 

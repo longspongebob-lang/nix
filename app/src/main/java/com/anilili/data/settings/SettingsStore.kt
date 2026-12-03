@@ -1421,8 +1421,11 @@ object SettingsStore {
     fun setTvFocusGlow(value: Boolean) =
         save(TV_FOCUS_GLOW, value, _tvFocusGlow)
 
-    fun setTvDpadQuickSeekSeconds(seconds: Int) =
-        save(TV_DPAD_QUICK_SEEK_SECONDS, seconds.coerceIn(5, 30), _tvDpadQuickSeekSeconds)
+    fun setTvDpadQuickSeekSeconds(seconds: Int) {
+        val clamped = seconds.coerceIn(5, 30)
+        _tvDpadQuickSeekSeconds.value = clamped
+        scope.launch { store.edit { it[TV_DPAD_QUICK_SEEK_SECONDS] = clamped } }
+    }
 
     fun setTvCompactCards(value: Boolean) =
         save(TV_COMPACT_CARDS, value, _tvCompactCards)

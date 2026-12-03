@@ -347,40 +347,6 @@ fun PlayerSurface(
     var watchPartyVisible by remember(animeId, episode) { mutableStateOf(false) }
     var partyReactionEmoji by remember { mutableStateOf<String?>(null) }
     val watchPartyState by WatchPartyManager.state.collectAsState()
-    LaunchedEffect(controller, watchPartyState.role, watchPartyState.connected) {
-        val activeController = controller ?: return@LaunchedEffect
-        if (watchPartyState.role != WatchPartyRole.HOST || !watchPartyState.connected) return@LaunchedEffect
-        while (true) {
-            WatchPartyManager.broadcastHostPlayback(
-                playing = activeController.isPlaying,
-                positionMs = activeController.currentPosition,
-            )
-            kotlinx.coroutines.delay(1500L)
-        }
-    }
-    LaunchedEffect(controller) {
-        val activeController = controller ?: return@LaunchedEffect
-        WatchPartyManager.events.collect { event ->
-            when (event) {
-                is WatchPartySyncEvent.Playback -> {
-                    if (WatchPartyManager.state.value.role == WatchPartyRole.GUEST) {
-                        val drift = kotlin.math.abs(activeController.currentPosition - event.positionMs)
-                        if (drift > 1500L) {
-                            activeController.seekTo(event.positionMs)
-                        }
-                        if (event.playing && !activeController.isPlaying) {
-                            activeController.play()
-                        } else if (!event.playing && activeController.isPlaying) {
-                            activeController.pause()
-                        }
-                    }
-                }
-                is WatchPartySyncEvent.Reaction -> {
-                    partyReactionEmoji = event.emoji
-                }
-            }
-        }
-    }
     LaunchedEffect(partyReactionEmoji) {
         if (partyReactionEmoji != null) {
             kotlinx.coroutines.delay(2500L)
@@ -399,14 +365,6 @@ fun PlayerSurface(
             emptyList()
         } else {
             DualSubtitleParser.fetchAndParse(AppGraph.httpClient, url)
-        }
-    }
-    LaunchedEffect(controller, dualSubtitleCues, playbackIsPlaying) {
-        val activeController = controller ?: return@LaunchedEffect
-        if (dualSubtitleCues.isEmpty()) return@LaunchedEffect
-        while (true) {
-            dualPositionMs = activeController.currentPosition.coerceAtLeast(0L)
-            kotlinx.coroutines.delay(if (playbackIsPlaying) 120L else 400L)
         }
     }
     // Signs merged into a dialogue track ("English CC (Dub) + signs"), since the player can show
@@ -495,6 +453,48 @@ fun PlayerSurface(
     var activeStream by perStream.activeStream
     var nextStartPositionMs by perStream.nextStartPositionMs
     var playbackIsPlaying by perSurface.playbackIsPlaying
+    LaunchedEffect(controller, dualSubtitleCues, playbackIsPlaying) {
+        val activeController = controller ?: return@LaunchedEffect
+        if (dualSubtitleCues.isEmpty()) return@LaunchedEffect
+        while (true) {
+            dualPositionMs = activeController.currentPosition.coerceAtLeast(0L)
+            kotlinx.coroutines.delay(if (playbackIsPlaying) 120L else 400L)
+        }
+    }
+    LaunchedEffect(controller, watchPartyState.role, watchPartyState.connected) {
+        val activeController = controller ?: return@LaunchedEffect
+        if (watchPartyState.role != WatchPartyRole.HOST || !watchPartyState.connected) return@LaunchedEffect
+        while (true) {
+            WatchPartyManager.broadcastHostPlayback(
+                playing = activeController.isPlaying,
+                positionMs = activeController.currentPosition,
+            )
+            kotlinx.coroutines.delay(1500L)
+        }
+    }
+    LaunchedEffect(controller) {
+        val activeController = controller ?: return@LaunchedEffect
+        WatchPartyManager.events.collect { event ->
+            when (event) {
+                is WatchPartySyncEvent.Playback -> {
+                    if (WatchPartyManager.state.value.role == WatchPartyRole.GUEST) {
+                        val drift = kotlin.math.abs(activeController.currentPosition - event.positionMs)
+                        if (drift > 1500L) {
+                            activeController.seekTo(event.positionMs)
+                        }
+                        if (event.playing && !activeController.isPlaying) {
+                            activeController.play()
+                        } else if (!event.playing && activeController.isPlaying) {
+                            activeController.pause()
+                        }
+                    }
+                }
+                is WatchPartySyncEvent.Reaction -> {
+                    partyReactionEmoji = event.emoji
+                }
+            }
+        }
+    }
     val perController = remember(controller) { PlayerControllerState() }
     var playbackState by perController.playbackState
     var playbackWantsToPlay by perController.playbackWantsToPlay
@@ -2582,7 +2582,7 @@ fun PlayerSurface(
                         },
                     )
                     allSubtitles.forEach { sub ->
-                        val label = sub.label.ifBlank { sub.lang.ifBlank { "Subtitle" } }
+                        val label = sub.label.ifBlank { sub.language.ifBlank { "Subtitle" } }
                         add(
                             PlayerQualityOption(label, dualSubtitleUrl == sub.url) {
                                 dualSubtitleUrl = sub.url
