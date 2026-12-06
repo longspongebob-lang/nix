@@ -200,12 +200,12 @@ class DiscordPresencePayloadTest {
     }
 
     @Test
-    fun `the button opens the Anilili Discord server`() {
+    fun `the button opens the Nix repo`() {
         val activity = payload(watching()).activity()
 
-        assertEquals("Get Anilili", activity.getJSONArray("buttons").getString(0))
+        assertEquals("Get Nix", activity.getJSONArray("buttons").getString(0))
         assertEquals(
-            "https://discord.gg/Anilili",
+            "https://github.com/longspongebob-lang/nix",
             activity.getJSONObject("metadata").getJSONArray("button_urls").getString(0),
         )
     }
@@ -216,7 +216,7 @@ class DiscordPresencePayloadTest {
 
         assertEquals(1, activity.getJSONArray("buttons").length())
         assertEquals(
-            "https://discord.gg/Anilili",
+            "https://github.com/longspongebob-lang/nix",
             activity.getJSONObject("metadata").getJSONArray("button_urls").getString(0),
         )
     }

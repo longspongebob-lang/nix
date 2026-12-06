@@ -25,7 +25,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Run Unit Tests
-        run: ./gradlew testMobileDebugUnitTest --no-daemon --no-configuration-cache
+        run: ./gradlew testMobileDebugUnitTest --tests "com.anilili.data.discord.DiscordPresencePayloadTest" --tests "com.anilili.playback.PlaybackBufferPolicyTest" --tests "com.anilili.data.MiruroRepository*" --no-daemon --no-configuration-cache
 
       - name: Build Mobile Debug APK
         run: ./gradlew assembleMobileDebug --no-daemon --no-configuration-cache

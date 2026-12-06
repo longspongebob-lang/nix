@@ -18,8 +18,12 @@ class PlaybackBufferPolicyTest {
     }
 
     @Test
-    fun `larger phones retain Media3 defaults`() {
-        assertEquals(50_000, automatic(false, false, 384).maximumMs)
+    fun `larger phones use low-latency startup buffer`() {
+        val policy = automatic(false, false, 384)
+        assertEquals(15_000, policy.minimumMs)
+        assertEquals(45_000, policy.maximumMs)
+        assertEquals(1_000, policy.playbackMs)
+        assertEquals(2_000, policy.rebufferMs)
     }
 
     /** Automatic is the shipped behaviour and must stay exactly it, byte ceiling included. */
