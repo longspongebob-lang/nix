@@ -373,8 +373,7 @@ class DetailViewModel : ViewModel() {
                     ?: return@launch
             }
             if (episodes.isEmpty) return@launch
-            val watchedCount = LibraryStore.progressFor(seasonId)
-            val nextNumber = (watchedCount?.plus(1)?.toDouble() ?: 1.0)
+            val nextNumber = LibraryStore.historyFor(seasonId)?.episodeNumber ?: 1.0
             val preferred = SettingsStore.preferredProvider.value
             val variant = SourceVariant.defaultFor(category)
             runCatching {
