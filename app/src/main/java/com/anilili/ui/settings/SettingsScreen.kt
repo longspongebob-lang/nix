@@ -212,6 +212,7 @@ import com.anilili.ui.profile.MalImportStage
 import com.anilili.ui.profile.ProfileViewModel
 import com.anilili.ui.profile.confirmSignedIn
 import com.anilili.ui.theme.LocalMidnightAccent
+import androidx.compose.foundation.border
 import com.anilili.ui.theme.LocalNixTheme
 import com.anilili.ui.theme.NixAccentPreset
 import com.anilili.ui.theme.NixSurfaceMode
