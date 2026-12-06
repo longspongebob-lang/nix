@@ -49,6 +49,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import com.anilili.data.settings.SettingsStore
+import com.anilili.ui.theme.HeroTypography
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ClosedCaption
@@ -972,14 +973,24 @@ private fun HeroCard(
         Box(Modifier.fillMaxSize().then(if (heroArt != null) Modifier.hazeSource(heroArt) else Modifier)) {
             HeroBackdrop(media, topInset)
             Box(
-                Modifier.fillMaxSize().appCanvasFade { canvas ->
+                Modifier.fillMaxSize().background(
+                    Brush.horizontalGradient(
+                        0.0f to Color(0xF20A0B0E),
+                        0.38f to Color(0x990A0B0E),
+                        0.72f to Color.Transparent,
+                    ),
+                ),
+            )
+            Box(
+                Modifier.fillMaxSize().background(
                     Brush.verticalGradient(
-                        0.0f to Color.Black.copy(.30f),
-                        0.42f to Color.Black.copy(.12f),
-                        0.72f to Color.Black.copy(.45f),
-                        1f to canvas,
-                    )
-                },
+                        0.0f to Color(0xFA0A0B0E),
+                        0.32f to Color(0x660A0B0E),
+                        0.60f to Color.Transparent,
+                        startY = Float.POSITIVE_INFINITY,
+                        endY = 0f,
+                    ),
+                ),
             )
         }
 
@@ -1030,26 +1041,18 @@ private fun HeroCard(
             SeriesLogo(
                 url = logo,
                 contentDescription = media.title.preferred,
-                alignment = Alignment.Center,
+                alignment = Alignment.CenterStart,
                 modifier = Modifier
                     .padding(top = 10.dp)
                     .fillMaxWidth(if (device.isExpanded) 0.6f else 0.82f)
-                    .height(if (device.isTv || device.isExpanded) 88.dp else 72.dp),
+                    .heightIn(max = 72.dp),
             ) {
                 ShrinkingTitle(
                     text = media.title.preferred,
-                    style = (
-                        if (device.isTv || device.isExpanded) {
-                            MaterialTheme.typography.displaySmall
-                        } else {
-                            MaterialTheme.typography.headlineMedium
-                        }
-                    ).copy(
-                        fontWeight = FontWeight.Black,
+                    style = HeroTypography.title.copy(
                         textAlign = TextAlign.Center,
-                        lineHeight = if (device.isTv || device.isExpanded) 42.sp else 34.sp,
                     ),
-                    color = Color.White,
+                    color = HeroTypography.title.color,
                     maxLines = 2,
                     modifier = Modifier.padding(top = 10.dp),
                 )
@@ -1115,9 +1118,7 @@ private fun HeroBackdrop(media: Media, topInset: Dp, modifier: Modifier = Modifi
             contentDescription = null,
             modifier = modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
-            // Centred, so the crop takes an even slice off the top and the bottom rather than
-            // beheading the artwork at one end.
-            alignment = Alignment.Center,
+            alignment = Alignment.CenterEnd,
         )
         return
     }
@@ -1131,7 +1132,7 @@ private fun HeroBackdrop(media: Media, topInset: Dp, modifier: Modifier = Modifi
             contentDescription = null,
             modifier = modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
-            alignment = Alignment.TopCenter,
+            alignment = Alignment.CenterEnd,
         )
         return
     }
@@ -1141,7 +1142,7 @@ private fun HeroBackdrop(media: Media, topInset: Dp, modifier: Modifier = Modifi
             model = banner,
             contentDescription = null,
             modifier = Modifier
-                .align(Alignment.TopCenter)
+                .align(Alignment.CenterEnd)
                 // Under the chrome rather than behind it. Starting at the top would put the band's
                 // best part beneath the app bar and force the crop back up to cover the inset.
                 .padding(top = topInset)
@@ -1155,6 +1156,7 @@ private fun HeroBackdrop(media: Media, topInset: Dp, modifier: Modifier = Modifi
                     drawRect(brush = HERO_BANNER_FADE, blendMode = BlendMode.DstIn)
                 },
             contentScale = ContentScale.Crop,
+            alignment = Alignment.CenterEnd,
         )
     }
 }
@@ -1254,7 +1256,7 @@ private fun HeroMetaRow(media: Media) {
                         tint = cell.iconTint ?: LocalContentColor.current,
                     )
                 }
-                Text(cell.text, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                Text(cell.text, style = HeroTypography.metadata)
             }
         }
     }

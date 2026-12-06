@@ -123,11 +123,6 @@ internal fun settingsSearchEntries(isTv: Boolean): List<SettingsSearchEntry> = b
                 .takeIf { !isTv },
             "Sync episode progress" to listOf("sync", "progress", "episode", "anilist", "mal"),
             "Sync watchlist with Planning" to listOf("sync", "watchlist", "planning", "list"),
-            "Discord" to listOf("discord", "account", "login", "presence", "status", "rich"),
-            "Show what you're watching" to
-                listOf("discord", "presence", "status", "rich", "profile", "share"),
-            "Status while watching" to
-                listOf("discord", "status", "online", "idle", "dnd", "do not disturb", "away"),
         ),
     )
     section(
@@ -257,9 +252,7 @@ internal fun settingsSearchEntries(isTv: Boolean): List<SettingsSearchEntry> = b
     )
     section(
         "about", "About",
-        listOf(
-            "Discord server" to listOf("discord", "support", "community", "help"),
-        ),
+        emptyList(),
     )
 }
 

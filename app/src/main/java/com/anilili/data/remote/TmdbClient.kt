@@ -91,7 +91,10 @@ internal data class TmdbImage(
 )
 
 @Serializable
-internal data class TmdbImages(val backdrops: List<TmdbImage> = emptyList())
+internal data class TmdbImages(
+    val backdrops: List<TmdbImage> = emptyList(),
+    val logos: List<TmdbImage> = emptyList(),
+)
 
 @Serializable
 internal data class TmdbEpisodeGroupSummary(
@@ -199,6 +202,39 @@ class TmdbClient(
             .sortedWith(compareBy<TmdbImage> { if (it.iso_639_1 == null) 0 else 1 }.thenByDescending { it.vote_average })
             .take(MAX_BACKDROPS)
             .map { TMDB_BACKDROP_BASE + it.file_path }
+    }
+
+    suspend fun clearLogo(media: Media, hint: TmdbRef?): String? {
+        if (!isConfigured) return null
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                cache.getOrFetch(
+                    key = "tmdblogo:v1:${media.id}",
+                    serializer = String.serializer(),
+                    ttlMs = BACKDROPS_TTL_MS,
+                ) { fetchClearLogo(media, hint).orEmpty() }
+                    .takeIf { it.isNotBlank() }
+            }
+                .onFailure { DiagnosticsLog.throwable("TMDB clearlogo failed id=${media.id}", it) }
+                .getOrNull()
+        }
+    }
+
+    private suspend fun fetchClearLogo(media: Media, hint: TmdbRef?): String? {
+        val path = resolveSeries(media, hint)?.let { "/tv/${it.id}/images" }
+            ?: resolveMovie(media)?.let { "/movie/${it.id}/images" }
+            ?: return null
+        val logos = get("$path?include_image_language=en,null,ja", TmdbImages.serializer())
+            ?.logos.orEmpty()
+        return logos
+            .filter { it.file_path.isNotBlank() }
+            .sortedWith(
+                compareBy<TmdbImage> { if (it.iso_639_1 == "en") 0 else if (it.iso_639_1 == null) 1 else 2 }
+                    .thenBy { if (it.file_path.endsWith(".png", ignoreCase = true)) 0 else 1 }
+                    .thenByDescending { it.vote_average },
+            )
+            .firstOrNull()
+            ?.let { TMDB_LOGO_BASE + it.file_path }
     }
 
     /** A film entry's own TMDB record, found the way [movieRun] finds a run of them. */
@@ -476,6 +512,7 @@ class TmdbClient(
         const val MAX_BACKDROPS = 12
         /** `w1280` rather than `original`: the background is drawn at half a screen's resolution. */
         const val TMDB_BACKDROP_BASE = "https://image.tmdb.org/t/p/w1280"
+        const val TMDB_LOGO_BASE = "https://image.tmdb.org/t/p/w500"
     }
 }
 

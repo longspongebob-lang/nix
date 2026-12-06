@@ -63,10 +63,10 @@ internal fun playbackBufferPolicy(
                 )
             } else {
                 PlaybackBufferPolicy(
-                    minimumMs = DefaultLoadControl.DEFAULT_MIN_BUFFER_MS,
-                    maximumMs = DefaultLoadControl.DEFAULT_MAX_BUFFER_MS,
-                    playbackMs = DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_MS,
-                    rebufferMs = DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS,
+                    minimumMs = 15_000,
+                    maximumMs = 45_000,
+                    playbackMs = 1_000,
+                    rebufferMs = 2_000,
                 )
             }
 

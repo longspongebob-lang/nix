@@ -777,6 +777,42 @@ class MiruroRepository(
     // rate-limited connection pool (5/host) and stall playback-critical metadata/catalog lookups.
     private val seriesFetchGate = Semaphore(SERIES_FETCH_CONCURRENCY)
     private val sourceFailureCooldowns = SourceFailureCooldowns()
+    private val episodeListCache = TtlLruCache<Int, EpisodesResult>(maxEntries = 64, ttlMs = EPISODES_TTL)
+    private val streamUrlCache = TtlLruCache<StreamCacheKey, SourcesResult>(maxEntries = 64, ttlMs = STREAM_CACHE_TTL_MS)
+
+    private data class StreamCacheKey(
+        val pipeId: String,
+        val provider: String,
+        val variant: SourceVariant,
+        val anilistId: Int,
+    )
+
+    private class TtlLruCache<K, V>(
+        private val maxEntries: Int,
+        private val ttlMs: Long,
+    ) {
+        private data class Entry<V>(val value: V, val expiresAtMs: Long)
+
+        private val map = object : LinkedHashMap<K, Entry<V>>(16, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<K, Entry<V>>?): Boolean =
+                size > maxEntries
+        }
+
+        @Synchronized
+        fun get(key: K): V? {
+            val entry = map[key] ?: return null
+            if (System.currentTimeMillis() >= entry.expiresAtMs) {
+                map.remove(key)
+                return null
+            }
+            return entry.value
+        }
+
+        @Synchronized
+        fun put(key: K, value: V) {
+            map[key] = Entry(value, System.currentTimeMillis() + ttlMs)
+        }
+    }
 
     /**
      * Which TheTVDB series an AniList id belongs to, and which season of it that entry is.
@@ -1991,9 +2027,14 @@ class MiruroRepository(
     suspend fun seriesLogo(anilistId: Int): String? {
         // Catalogue-native entries (hanime) use negative ids and have no record in the tree.
         if (anilistId < 0) return null
-        return runCatching { konoha.details(anilistId)?.images?.logo?.takeIf { it.isNotBlank() } }
+        val fromKonoha = runCatching { konoha.details(anilistId)?.images?.logo?.takeIf { it.isNotBlank() } }
             .onFailure(Throwable::rethrowIfCancellation)
             .getOrNull()
+        if (fromKonoha != null) return fromKonoha
+        if (!tmdb.isConfigured) return null
+        val info = animeInfo(anilistId) ?: return null
+        if (info.isAdult) return null
+        return tmdb.clearLogo(info, konoha.tmdbRefFor(anilistId))
     }
 
     /**
@@ -2384,8 +2425,9 @@ class MiruroRepository(
         }.withFillerMarks(anilistId)
     }
 
-    /** Merged view of both sources — used where the full provider list is needed (watch screen). */
-    suspend fun episodes(anilistId: Int): EpisodesResult = coroutineScope {
+    fun cachedEpisodes(anilistId: Int): EpisodesResult? = episodeListCache.get(anilistId)
+
+    suspend fun refreshEpisodes(anilistId: Int): EpisodesResult = withContext(Dispatchers.IO) {
         val miruro = async {
             runCatching { miruroEpisodes(anilistId) }
                 .onFailure { DiagnosticsLog.throwable("Miruro episodes failed id=$anilistId", it) }
@@ -2396,8 +2438,14 @@ class MiruroRepository(
                 .onFailure { DiagnosticsLog.throwable("Anivexa episodes failed id=$anilistId", it) }
                 .getOrDefault(EpisodesResult(emptyList()))
         }
-        mergeProviders(miruro.await(), anivexa.await())
+        mergeProviders(miruro.await(), anivexa.await()).also {
+            if (!it.isEmpty) episodeListCache.put(anilistId, it)
+        }
     }
+
+    /** Merged view of both sources — used where the full provider list is needed (watch screen). */
+    suspend fun episodes(anilistId: Int): EpisodesResult =
+        episodeListCache.get(anilistId) ?: refreshEpisodes(anilistId)
 
     /** Providers present in both lists keep [b]'s entry (the fresher, fuller catalog). */
     fun mergeProviders(a: EpisodesResult, b: EpisodesResult): EpisodesResult {
@@ -2414,10 +2462,18 @@ class MiruroRepository(
         variant: SourceVariant,
         anilistId: Int,
         allowInteractiveChallenges: Boolean = true,
-    ): SourcesResult = when (ProviderCatalog.sourceOf(provider)) {
-        ProviderCatalog.Source.ANIVEXA ->
-            anivexa.getSources(pipeId, animeInfo(anilistId), allowInteractiveChallenges)
-        ProviderCatalog.Source.MIRURO -> pipe.getSources(pipeId, provider, variant, anilistId)
+    ): SourcesResult {
+        val cacheKey = StreamCacheKey(pipeId, provider, variant, anilistId)
+        streamUrlCache.get(cacheKey)?.let { return it }
+        val result = when (ProviderCatalog.sourceOf(provider)) {
+            ProviderCatalog.Source.ANIVEXA ->
+                anivexa.getSources(pipeId, animeInfo(anilistId), allowInteractiveChallenges)
+            ProviderCatalog.Source.MIRURO -> pipe.getSources(pipeId, provider, variant, anilistId)
+        }
+        if (result.streams.isNotEmpty()) {
+            streamUrlCache.put(cacheKey, result)
+        }
+        return result
     }
 
     data class ResolvedSources(
@@ -2668,13 +2724,14 @@ class MiruroRepository(
         // the catalogue does not carry.
         val excludedForResolve = if (pinned != null) emptySet() else excludedProviders
         val excludedSourcesForResolve = if (pinned != null) emptySet() else excludedSources + coolingSources
-        val resolution = if (autoRace) {
+        val resolution = if (autoRace || (pinned == null && candidates.size > 1)) {
             resolveProviderCandidatesHedged(
                 candidates = candidates,
                 excludedProviders = excludedForResolve,
                 excludedSources = excludedSourcesForResolve,
                 maxAttempts = maxAttempts,
-                hedgeDelayMs = AUTO_RACE_HEDGE_MS,
+                hedgeDelayMs = if (autoRace) AUTO_RACE_HEDGE_MS else 1L,
+                maxInFlight = if (autoRace) 2 else 3,
                 attemptTimeoutMsFor = ::attemptTimeoutFor,
                 isExclusive = { it in ProviderCatalog.webViewResolverProviders },
                 onAttempt = onAttempt,
@@ -2932,7 +2989,8 @@ class MiruroRepository(
         const val MAL_MAP_TTL = 24L * 60 * 60 * 1000
         const val AIRING_TTL = 30L * 60 * 1000
         const val COLLECTION_TTL = 4L * 60 * 60 * 1000
-        const val EPISODES_TTL = 2L * 60 * 60 * 1000
+        const val EPISODES_TTL = 6L * 60 * 60 * 1000
+        const val STREAM_CACHE_TTL_MS = 20L * 60 * 1000
 
         /**
          * How long a fetched catalogue stays good. Constant in a release build; a measurement run

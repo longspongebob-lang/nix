@@ -2090,7 +2090,7 @@ fun SettingsScreen(
                 item(key = "Open episodes in external player") {
                     MidnightSettingSwitchRow(
                         title = "Open episodes in external player",
-                        description = "Skip Anilili's player and open another installed video app",
+                        description = "Skip Nix's player and open another installed video app",
                         checked = openEpisodesInExternalPlayer,
                         onCheckedChange = SettingsStore::setOpenEpisodesInExternalPlayer,
                     )
@@ -2544,72 +2544,6 @@ fun SettingsScreen(
                             onClick = { malTagsVisible = true },
                         )
                     }
-                }
-                item(key = "Discord") {
-                    MidnightSettingRow(
-                        title = "Discord",
-                        description = if (discordLoggedIn) {
-                            "Signed in for rich presence only — no messages, no servers"
-                        } else {
-                            "Show the anime you are watching on your Discord profile"
-                        },
-                        busy = discordBusy,
-                        connected = discordLoggedIn,
-                        connectedText = if (discordLoggedIn) {
-                            discordAccount?.displayName?.takeIf { it.isNotBlank() } ?: "Connected"
-                        } else {
-                            "Connect"
-                        },
-                        onClick = {
-                            if (discordLoggedIn) {
-                                discordDisconnectVisible = true
-                            } else {
-                                startDiscordLogin()
-                            }
-                        },
-                    )
-                }
-                if (!discordLoggedIn) {
-                    // Said here because it cannot be fixed where it belongs. The scope that can set
-                    // an activity reaches this app only through Discord's `sdk.social_layer_presence`
-                    // umbrella, which expands into six consent lines — friends list, blocked users,
-                    // game invites — that there is no code here to use. Asking for the two it does
-                    // use is refused for this application; see DiscordAuthManager.SCOPES. So the
-                    // screen overstates what happens, and warning first is the honest move left.
-                    item {
-                        MidnightInlineNotice(
-                            "Discord's consent screen asks for more than this uses: it bundles " +
-                                "presence with friends-list and game-invite access. Anilili only " +
-                                "ever sets your activity.",
-                            tone = MidnightNoticeTone.INFO,
-                        )
-                    }
-                }
-                if (discordLoggedIn) {
-                    item(key = "Show what you're watching") {
-                        MidnightSettingSwitchRow(
-                            title = "Show what you're watching",
-                            description = "The title, episode and how far in you are",
-                            checked = discordRichPresence,
-                            onCheckedChange = SettingsStore::setDiscordRichPresence,
-                        )
-                    }
-                    if (discordRichPresence) {
-                        item(key = "Status while watching") {
-                            MidnightSettingRow(
-                                title = "Status while watching",
-                                description = "What your profile shows while an episode is on it",
-                                value = discordStatus.label,
-                                onClick = { openPicker = SettingsPicker.DISCORD_STATUS },
-                            )
-                        }
-                    }
-                }
-                discordError?.let { message ->
-                    item { MidnightInlineNotice(message, tone = MidnightNoticeTone.ERROR) }
-                }
-                discordMessage?.let { message ->
-                    item { MidnightInlineNotice(message, tone = MidnightNoticeTone.SUCCESS) }
                 }
             }
 
@@ -3227,14 +3161,6 @@ fun SettingsScreen(
             }
 
             settingsSection("about", openSectionId) {
-                item(key = "Discord server") {
-                    MidnightSettingRow(
-                        title = "Discord server",
-                        description = "Questions, source problems and release news",
-                        leading = { AboutBrandGlyph(R.drawable.ic_brand_discord) },
-                        onClick = { openLink(context, "https://discord.gg/Anilili") },
-                    )
-                }
                 item(key = "about-note") { AboutSignature() }
             }
         }

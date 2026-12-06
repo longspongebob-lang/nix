@@ -54,6 +54,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import com.anilili.ui.theme.HeroTypography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -503,24 +504,24 @@ private fun TvHero(
         // picture now starts about where the text ends (see heroPictureGeometry), and the old
         // stops — still 55% dark at 60% across — shaded the left third of it.
         Box(
-            Modifier.matchParentSize().appCanvasFade { canvas ->
+            Modifier.matchParentSize().background(
                 Brush.horizontalGradient(
-                    0f to canvas,
-                    .40f to canvas.copy(.92f),
-                    .55f to canvas.copy(.40f),
-                    .75f to canvas.copy(.08f),
-                    1f to Color.Transparent,
-                )
-            },
+                    0.0f to Color(0xF20A0B0E),
+                    0.38f to Color(0x990A0B0E),
+                    0.72f to Color.Transparent,
+                ),
+            ),
         )
         Box(
-            Modifier.matchParentSize().appCanvasFade { canvas ->
+            Modifier.matchParentSize().background(
                 Brush.verticalGradient(
-                    0f to canvas.copy(.24f),
-                    .58f to Color.Transparent,
-                    1f to canvas,
-                )
-            },
+                    0.0f to Color(0xFA0A0B0E),
+                    0.32f to Color(0x660A0B0E),
+                    0.60f to Color.Transparent,
+                    startY = Float.POSITIVE_INFINITY,
+                    endY = 0f,
+                ),
+            ),
         )
         Box(
             Modifier
@@ -603,17 +604,13 @@ private fun TvHero(
             SeriesLogo(
                 url = logo,
                 contentDescription = media.title.preferred,
-                alignment = Alignment.BottomStart,
-                modifier = Modifier.padding(top = 8.dp).width(340.dp).height(76.dp),
+                alignment = Alignment.CenterStart,
+                modifier = Modifier.padding(top = 8.dp).width(340.dp).height(72.dp),
             ) {
                 ShrinkingTitle(
                     text = media.title.preferred,
-                    style = LocalTextStyle.current.copy(
-                        fontSize = 32.sp,
-                        lineHeight = 34.sp,
-                        fontWeight = FontWeight.Black,
-                    ),
-                    color = Color.White,
+                    style = HeroTypography.title,
+                    color = HeroTypography.title.color,
                     maxLines = 2,
                     minFontSize = 21.sp,
                     modifier = Modifier.padding(top = 8.dp),
@@ -623,9 +620,8 @@ private fun TvHero(
             if (description.isNotBlank()) {
                 Text(
                     description,
-                    color = Color.White.copy(.78f),
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 2,
+                    style = HeroTypography.synopsis,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.width(352.dp).padding(top = 6.dp),
                 )
@@ -650,8 +646,7 @@ private fun TvHero(
                 Text(
                     text = resume?.let { "Continue Episode ${it.episodeLabel}" } ?: "Open to watch",
                     color = Color.White.copy(.88f),
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
+                    style = HeroTypography.buttonLabel,
                 )
                 if (pageCount > 1) {
                     Text(
@@ -726,9 +721,7 @@ private fun TvHeroMetadata(media: Media) {
             } else {
                 Text(
                     label,
-                    color = Color.White.copy(.76f),
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 13.sp,
+                    style = HeroTypography.metadata,
                     // "Slice of Life" wrapped onto a second line and pushed the buttons through
                     // the bottom of the hero. The row is a fixed part of a fixed-height box, so a
                     // long genre gives up its tail rather than the layout giving up its shape.

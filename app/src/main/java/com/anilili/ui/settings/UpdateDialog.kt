@@ -184,7 +184,7 @@ fun UpdatePromptHost() {
         is UpdateManager.State.ReadyToInstall -> MidnightModal(onDismiss = UpdateManager::dismiss) {
             MidnightModalTitle(
                 kicker = "Ready to install",
-                title = "Anilili ${UpdateManager.offeredLabel(s.update)} is downloaded",
+                title = "Nix ${UpdateManager.offeredLabel(s.update)} is downloaded",
                 body = "If nothing happens, allow installs from this app when Android asks, then " +
                     "choose Install again.",
             )

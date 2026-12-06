@@ -271,6 +271,7 @@ class DetailViewModel : ViewModel() {
                 launchUncountedEpisodes(info)
                 launchRecommendations(info.id)
                 launchLogo(info.id)
+                launchCatalogWarmAndPrefetch(info.id, initial.preferredCategory)
 
                 val series = runCatching { repo.animeSeries(info) }.getOrDefault(seededSeries)
                 if (loadedId == id) {
@@ -350,6 +351,40 @@ class DetailViewModel : ViewModel() {
      */
     suspend fun providerCatalog(seasonId: Int): EpisodesResult = catalogMutex.withLock {
         catalogs.getOrPut(seasonId) { repo.episodes(seasonId) }
+    }
+
+    private fun launchCatalogWarmAndPrefetch(seasonId: Int, category: Category) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val cached = repo.cachedEpisodes(seasonId)
+            val episodes = if (cached != null) {
+                catalogMutex.withLock { catalogs[seasonId] = cached }
+                runCatching { repo.refreshEpisodes(seasonId) }
+                    .onFailure(Throwable::rethrowIfCancellation)
+                    .getOrNull()
+                    ?.also { fresh -> catalogMutex.withLock { catalogs[seasonId] = fresh } }
+                    ?: cached
+            } else {
+                runCatching { providerCatalog(seasonId) }
+                    .onFailure(Throwable::rethrowIfCancellation)
+                    .getOrNull()
+                    ?: return@launch
+            }
+            if (episodes.isEmpty) return@launch
+            val watchedCount = LibraryStore.progressFor(seasonId)
+            val nextNumber = (watchedCount?.plus(1)?.toDouble() ?: 1.0)
+            val preferred = SettingsStore.preferredProvider.value
+            val variant = SourceVariant.defaultFor(category)
+            runCatching {
+                repo.preheatSources(
+                    anilistId = seasonId,
+                    number = nextNumber,
+                    preferred = preferred,
+                    category = category,
+                    sourceVariant = variant,
+                    episodes = episodes,
+                )
+            }.onFailure(Throwable::rethrowIfCancellation)
+        }
     }
 
     /** Swaps the Episodes tab to another season of the same series without leaving this page. */

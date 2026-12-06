@@ -1861,7 +1861,7 @@ class WatchViewModel : ViewModel() {
             commitDeferredHistory(data.current.number)
             maybeAdvanceContinueWatching(data, positionMs, durationMs)
             maybeSyncRemoteProgress(data.current.number, positionMs, durationMs)
-            maybePreheatNextEpisode(data, positionMs)
+            maybePreheatNextEpisode(data, positionMs, durationMs)
             publishDiscordPresence(data, positionMs, durationMs)
         }
         val now = System.currentTimeMillis()
@@ -2122,9 +2122,10 @@ class WatchViewModel : ViewModel() {
      * The wait until [PREHEAT_AFTER_MS] is what keeps this from competing with the *current*
      * episode's own startup, which is the moment the viewer actually feels.
      */
-    private fun maybePreheatNextEpisode(data: WatchData, positionMs: Long) {
+    private fun maybePreheatNextEpisode(data: WatchData, positionMs: Long, durationMs: Long) {
         if (AppGraph.isTv) return
-        if (positionMs < PREHEAT_AFTER_MS) return
+        val passed75Percent = durationMs > 0L && positionMs.toDouble() / durationMs.toDouble() >= 0.75
+        if (!passed75Percent && (durationMs > 0L || positionMs < PREHEAT_AFTER_MS)) return
         // The episode moving on will actually open, so a filler run being skipped is not preheated.
         val next = data.nextIndex(SettingsStore.autoSkipFiller.value)?.let(data.episodes::getOrNull) ?: return
         if (!preheatedEpisodes.add(next.number)) return

@@ -58,8 +58,8 @@ private const val MAX_BUTTON_LABEL = 32
 private const val MAX_BUTTON_URL = 512
 
 /** The card's one button, which opens the project's Discord server (Settings > About's link). */
-internal const val WATCH_BUTTON_LABEL = "Get Anilili"
-internal const val WATCH_BUTTON_URL = "https://discord.gg/Anilili"
+internal const val WATCH_BUTTON_LABEL = "Get Nix"
+internal const val WATCH_BUTTON_URL = "https://github.com/longspongebob-lang/nix"
 
 /**
  * The keys the small-badge art was uploaded under in the developer portal.
