@@ -69,22 +69,7 @@ fun EpisodeArtwork(
             model = image,
             contentDescription = null,
             contentScale = contentScale,
-            modifier = Modifier
-                .fillMaxSize()
-                .then(
-                    if (blurred) {
-                        Modifier
-                            .graphicsLayer {
-                                // Fill the soft edge introduced by the blur without changing the
-                                // card's measured size or the sharp overlays drawn by the caller.
-                                scaleX = 1.10f
-                                scaleY = 1.10f
-                            }
-                            .blur(20.dp)
-                    } else {
-                        Modifier
-                    },
-                ),
+            modifier = Modifier.fillMaxSize(),
         )
         if (blurred) {
             Box(
@@ -92,7 +77,7 @@ fun EpisodeArtwork(
                     .fillMaxSize()
                     // Compose blur is not rendered on older Android versions. This veil is the
                     // privacy fallback and also keeps high-contrast stills unreadable everywhere.
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.68f)),
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.86f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Surface(

@@ -28,6 +28,8 @@ fun MiruroTheme(
     // sized for something held in a hand.
     val isTv = rememberIsTelevision()
     val context = LocalContext.current
+    remember(context) { NixThemeManager.init(context) }
+    val nixTheme by NixThemeManager.state.collectAsState()
     val background by SettingsStore.themeBackground.collectAsState()
     val accent by SettingsStore.themeAccent.collectAsState()
     val style by SettingsStore.themeStyle.collectAsState()
@@ -36,14 +38,28 @@ fun MiruroTheme(
     val customSeed by SettingsStore.themeCustomSeed.collectAsState()
     val spec = ThemeSpec(background, accent, style, contrast, playerAccent, customSeed)
     val seed = remember(isTv) { if (wallpaperAccentAvailable(isTv)) wallpaperSeed(context) else null }
-    val colors = remember(spec, seed) { appColors(spec, seed) }
+    val baseColors = remember(spec, seed) { appColors(spec, seed) }
+    val themedScheme = remember(baseColors, nixTheme) {
+        baseColors.scheme.copy(
+            background = nixTheme.surfaceBg,
+            surface = nixTheme.surfaceBg,
+            surfaceContainer = nixTheme.elevatedCard,
+            surfaceContainerLow = nixTheme.elevatedCard,
+            surfaceContainerHigh = nixTheme.elevatedCard,
+            outlineVariant = nixTheme.subtleBorder,
+            primary = nixTheme.accentColor,
+            onPrimary = nixTheme.onAccentColor,
+        )
+    }
+    val colors = remember(baseColors, themedScheme) { baseColors.copy(scheme = themedScheme) }
     CompositionLocalProvider(
         LocalAppColors provides colors,
         LocalThemeSpec provides spec,
-        LocalMidnightAccent provides colors.scheme.primary,
+        LocalNixTheme provides nixTheme,
+        LocalMidnightAccent provides nixTheme.accentColor,
     ) {
         MaterialTheme(
-            colorScheme = colors.scheme,
+            colorScheme = themedScheme,
             typography = if (isTv) MiruroTvTypography else MiruroTypography,
             content = { ProvideAppBackdrop(content) },
         )

@@ -55,6 +55,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import com.anilili.ui.theme.HeroTypography
+import com.anilili.ui.theme.LocalNixTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -503,11 +504,12 @@ private fun TvHero(
         // Solid behind the text, which ends about 43% across, and clear soon after: a landscape
         // picture now starts about where the text ends (see heroPictureGeometry), and the old
         // stops — still 55% dark at 60% across — shaded the left third of it.
+        val surfaceBg = LocalNixTheme.current.surfaceBg
         Box(
             Modifier.matchParentSize().background(
                 Brush.horizontalGradient(
-                    0.0f to Color(0xF20A0B0E),
-                    0.38f to Color(0x990A0B0E),
+                    0.0f to surfaceBg.copy(alpha = 0.95f),
+                    0.38f to surfaceBg.copy(alpha = 0.60f),
                     0.72f to Color.Transparent,
                 ),
             ),
@@ -515,8 +517,8 @@ private fun TvHero(
         Box(
             Modifier.matchParentSize().background(
                 Brush.verticalGradient(
-                    0.0f to Color(0xFA0A0B0E),
-                    0.32f to Color(0x660A0B0E),
+                    0.0f to surfaceBg.copy(alpha = 0.98f),
+                    0.32f to surfaceBg.copy(alpha = 0.45f),
                     0.60f to Color.Transparent,
                     startY = Float.POSITIVE_INFINITY,
                     endY = 0f,
@@ -574,7 +576,7 @@ private fun TvHero(
         Column(
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .width(430.dp)
+                .widthIn(max = 460.dp)
                 .padding(start = TvPagePadding, top = 58.dp),
         ) {
             Row(
@@ -628,26 +630,34 @@ private fun TvHero(
             }
             // What the play button used to say is still worth knowing; it is a fact about the
             // title now rather than a control, so it reads as a line instead of a pill.
+            val nixTheme = LocalNixTheme.current
             Row(
                 modifier = Modifier
                     .padding(top = 14.dp)
-                    // Faded rather than removed: the row is part of the hero's fixed height, and a
-                    // line that came and went with focus would move the artwork under it.
                     .alpha(1f - dim / TV_HERO_RESTING_DIM * (1f - TV_HERO_RESTING_HINT_ALPHA)),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Icon(
-                    Icons.Default.PlayArrow,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(17.dp),
-                )
-                Text(
-                    text = resume?.let { "Continue Episode ${it.episodeLabel}" } ?: "Open to watch",
-                    color = Color.White.copy(.88f),
-                    style = HeroTypography.buttonLabel,
-                )
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(nixTheme.accentColor)
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        Icons.Default.PlayArrow,
+                        contentDescription = null,
+                        tint = nixTheme.onAccentColor,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = resume?.let { "Continue Ep ${it.episodeLabel}" } ?: "Watch Now",
+                        color = nixTheme.onAccentColor,
+                        style = HeroTypography.buttonLabel,
+                    )
+                }
                 if (pageCount > 1) {
                     Text(
                         "· Left and Right to browse",

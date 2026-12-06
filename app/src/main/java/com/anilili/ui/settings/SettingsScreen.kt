@@ -212,6 +212,11 @@ import com.anilili.ui.profile.MalImportStage
 import com.anilili.ui.profile.ProfileViewModel
 import com.anilili.ui.profile.confirmSignedIn
 import com.anilili.ui.theme.LocalMidnightAccent
+import com.anilili.ui.theme.LocalNixTheme
+import com.anilili.ui.theme.NixAccentPreset
+import com.anilili.ui.theme.NixSurfaceMode
+import com.anilili.ui.theme.NixThemeManager
+import com.anilili.ui.theme.normalizeHex
 import com.anilili.ui.theme.Midnight
 import com.anilili.ui.theme.swatch
 import com.anilili.ui.theme.wallpaperAccentAvailable
@@ -2587,6 +2592,88 @@ fun SettingsScreen(
             }
 
             settingsSection("appearance", openSectionId) {
+                item(key = "Nix Theme Engine") {
+                    val nixTheme = LocalNixTheme.current
+                    var hexInput by remember(nixTheme.accentHex) { mutableStateOf(nixTheme.accentHex) }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 10.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(nixTheme.elevatedCard)
+                            .border(1.dp, nixTheme.subtleBorder, RoundedCornerShape(14.dp))
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            "Surface Mode",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            NixSurfaceMode.entries.forEach { mode ->
+                                val selected = nixTheme.surfaceMode == mode
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(if (selected) nixTheme.accentColor else nixTheme.surfaceBg)
+                                        .border(1.dp, if (selected) nixTheme.accentColor else nixTheme.subtleBorder, RoundedCornerShape(50))
+                                        .clickable { NixThemeManager.setSurfaceMode(mode) }
+                                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                                ) {
+                                    Text(
+                                        mode.label,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (selected) nixTheme.onAccentColor else Color.White,
+                                    )
+                                }
+                            }
+                        }
+                        Text(
+                            "Accent Color",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White,
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            NixAccentPreset.entries.forEach { preset ->
+                                val selected = nixTheme.accentHex.equals(preset.hex, ignoreCase = true)
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(CircleShape)
+                                        .background(preset.color)
+                                        .border(
+                                            width = if (selected) 2.5.dp else 1.dp,
+                                            color = if (selected) Color.White else nixTheme.subtleBorder,
+                                            shape = CircleShape,
+                                        )
+                                        .clickable { NixThemeManager.setAccentHex(preset.hex) },
+                                )
+                            }
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            OutlinedTextField(
+                                value = hexInput,
+                                onValueChange = { value ->
+                                    hexInput = value
+                                    normalizeHex(value)?.let { NixThemeManager.setAccentHex(it) }
+                                },
+                                label = { Text("Custom Hex (#RRGGBB)") },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
                 // A television shows it in the rail under the Appearance row instead (see
                 // TvSettingsTwoPane's openSectionPanel), where it stays in sight for every change and
                 // costs the rows none of their height. A phone scrolls back to it with a flick.
@@ -4040,7 +4127,7 @@ private fun AboutSignature() {
                 modifier = Modifier.size(16.dp),
             )
             Text(
-                text = "Made with love by lili",
+                text = "Made with love by Aahil",
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,

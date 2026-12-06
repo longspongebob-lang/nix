@@ -32,3 +32,33 @@
     native <methods>;
 }
 -dontwarn fr.acinq.secp256k1.**
+
+# Kotlinx Serialization (all @Serializable models)
+-keepattributes *Annotation*,InnerClasses
+-dontnote kotlinx.serialization.**
+-keepclassmembers class kotlinx.serialization.json.** { *; }
+-keep,includedescriptorclasses class com.anilili.**$$serializer { *; }
+-keepclasseswithmembers class com.anilili.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+
+# Retrofit / Ktor / Gson
+-dontwarn retrofit2.**
+-keepattributes Signature,Exceptions
+-keepclasseswithmembers class * {
+    @retrofit2.http.* <methods>;
+}
+-dontwarn io.ktor.**
+-keep class io.ktor.** { *; }
+-keep class com.google.gson.** { *; }
+-keepattributes EnclosingMethod
+
+# Media3 / ExoPlayer
+-dontwarn androidx.media3.**
+-keep class androidx.media3.** { *; }
+
+# Coil
+-dontwarn coil.**
+-dontwarn coil3.**
+-keep class coil.** { *; }
+-keep class coil3.** { *; }

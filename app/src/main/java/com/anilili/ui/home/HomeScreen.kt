@@ -50,6 +50,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import com.anilili.data.settings.SettingsStore
 import com.anilili.ui.theme.HeroTypography
+import com.anilili.ui.theme.LocalNixTheme
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ClosedCaption
@@ -725,7 +726,7 @@ private fun GenrePillRow(
         item(key = "all") {
             GenrePill(label = "All", highlighted = true, onClick = { onGenreClick(null) })
         }
-        items(SearchViewModel.DEFAULT_GENRES, key = { it }) { genre ->
+        items(SearchViewModel.DEFAULT_GENRES, key = { it }, contentType = { "genre" }) { genre ->
             GenrePill(label = genre, highlighted = false, onClick = { onGenreClick(genre) }, backdrop = backdrop)
         }
     }
@@ -970,13 +971,14 @@ private fun HeroCard(
                 role = Role.Button,
             ) { onAnimeClick(media.id) },
     ) {
+        val surfaceBg = LocalNixTheme.current.surfaceBg
         Box(Modifier.fillMaxSize().then(if (heroArt != null) Modifier.hazeSource(heroArt) else Modifier)) {
             HeroBackdrop(media, topInset)
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.horizontalGradient(
-                        0.0f to Color(0xF20A0B0E),
-                        0.38f to Color(0x990A0B0E),
+                        0.0f to surfaceBg.copy(alpha = 0.95f),
+                        0.38f to surfaceBg.copy(alpha = 0.60f),
                         0.72f to Color.Transparent,
                     ),
                 ),
@@ -984,8 +986,8 @@ private fun HeroCard(
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.verticalGradient(
-                        0.0f to Color(0xFA0A0B0E),
-                        0.32f to Color(0x660A0B0E),
+                        0.0f to surfaceBg.copy(alpha = 0.98f),
+                        0.32f to surfaceBg.copy(alpha = 0.45f),
                         0.60f to Color.Transparent,
                         startY = Float.POSITIVE_INFINITY,
                         endY = 0f,
@@ -1188,12 +1190,7 @@ private fun HeroAmbientFill(url: String, width: Int, height: Int) {
         contentDescription = null,
         modifier = Modifier
             .fillMaxSize()
-            // The overscale hides the transparent margin a blur leaves around its own edges.
-            .graphicsLayer {
-                scaleX = 1.14f
-                scaleY = 1.14f
-            }
-            .blur(36.dp),
+            .graphicsLayer { alpha = 0.35f },
         contentScale = ContentScale.Crop,
     )
 }
@@ -1448,7 +1445,7 @@ private fun MediaRail(
                 contentPadding = PaddingValues(horizontal = device.pagePadding, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(if (device.isTv) 18.dp else 10.dp),
             ) {
-                items(media, key = { it.id }) { item ->
+                items(media, key = { it.id }, contentType = { "anime_card" }) { item ->
                     AnimeCard(
                         media = item,
                         onClick = { onAnimeClick(item.id) },
